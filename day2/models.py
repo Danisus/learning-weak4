@@ -1,18 +1,13 @@
-import datetime
+from datetime import datetime
+from pydantic import BaseModel, field_validator, Field
 
 
-class ShortLink:
+class ShortLink(BaseModel):
 
     original_url: str
     short_code: str
-    created_at: datetime.datetime
-    click_count: int
-
-    def __init__(self, original_url, short_code):
-        self.original_url = original_url
-        self.short_code = short_code
-        self.created_at = datetime.datetime.now()
-        self.click_count = 0
+    created_at: datetime = Field(default_factory=datetime.now)
+    click_count: int = 0
 
     @property
     def clicks(self) -> int:
@@ -32,21 +27,29 @@ class ShortLink:
     def __hash__(self) -> int:
         return hash(self.short_code)
 
+    @field_validator("original_url")
+    @classmethod
+    def validate(cls, v):
+        if not (v.startswith("http://") or v.startswith("https://")):
+            raise ValueError("Invalid URL")
+        else:
+            return v
+
 def print_summary(link):
     print(link)
 
-link1 = ShortLink("https://example.com", "abc123")
-link2 = ShortLink( "https://exame.com", "abc123")
+link1 = ShortLink(original_url="https://example.com", short_code="abc123")
+link2 = ShortLink(original_url="https://exame.com", short_code="abc123")
 print_summary(link1)
 
 class PremiumShortLink(ShortLink):
-    expires_at: datetime.datetime
+    expires_at: datetime = Field(default_factory=datetime.now)
 
     def __init__(self, original_url, short_code):
-        super().__init__(original_url, short_code)
-        self.expires_at = datetime.datetime.now()
+        super().__init__(original_url=original_url, short_code=short_code)
+        self.expires_at = datetime.now()
 
-prim_link = PremiumShortLink("https://prem.com", "prm123")
+prim_link = PremiumShortLink(original_url="https://prem.com", short_code="prm123")
 print_summary(prim_link)
 
 class Dog:
